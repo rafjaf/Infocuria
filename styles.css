@@ -73,6 +73,64 @@ button[aria-label="Fermer"][aria-describedby="sheet-header-tooltip-close"] {
   user-select: text;
 }
 
+/* The case-sheet eye button opens a fullscreen document modal. */
+.ih-modal-viewer {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) min(420px, 40%);
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+
+.ih-modal-viewer > .document-viewer-header,
+.ih-modal-viewer > .document-viewer-doc-nav {
+  grid-column: 1 / -1;
+}
+
+.ih-modal-viewer > app-information-panel {
+  grid-column: 1;
+  grid-row: 3;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+#infocuria-helper.ih-modal-helper {
+  grid-column: 2;
+  grid-row: 3;
+  position: relative;
+  top: 0;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+
+.ih-modal-viewer.ih-modal-helper-hidden {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Copy/download feedback stays out of the document flow, including in modals. */
+#ih-toast.ih-toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  max-width: calc(100vw - 48px);
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #111;
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  font: 13px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  z-index: 2147483647;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+#ih-toast.ih-toast-visible {
+  visibility: visible;
+  opacity: 1;
+}
+
 #infocuria-helper .ih-ref,
 #infocuria-helper .ih-toc {
   user-select: text;

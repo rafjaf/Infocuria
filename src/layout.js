@@ -7,7 +7,6 @@
   let lastWList = null;
   let lastWDetails = null;
   let lastWHelper = null;
-  let forceMinListOnce = false;
   let forceMinHelperOnce = false;
 
   const MIN_LIST = 320;
@@ -89,6 +88,9 @@
     if (!panel) return;
     if (hidden) panel.classList.add('ih-hidden');
     else panel.classList.remove('ih-hidden');
+    if (panel.parentElement?.classList.contains('ih-modal-viewer')) {
+      panel.parentElement.classList.toggle('ih-modal-helper-hidden', hidden || hideHelper);
+    }
   }
 
   function findFilterToggleButton() {
@@ -225,7 +227,7 @@
       btnScroll.addEventListener('click', () => {
         // Extra behavior:
         // - hide filters (if currently visible)
-        // - shrink results pane to minimum width
+        // - hide results
         // - scroll the information panel into view
 
         try {
@@ -238,14 +240,13 @@
 
         // Let the SPA react to the filter toggle before resizing/scrolling.
         // We run 2 layout passes because Infocuria can resize panes after the filter click.
-        forceMinListOnce = true;
+        hideResults = true;
         forceMinHelperOnce = true;
         window.requestAnimationFrame(() => {
           window.requestAnimationFrame(() => {
             const p = document.getElementById('infocuria-helper');
             if (p) ensureDockedLayout(p);
             window.requestAnimationFrame(() => {
-              forceMinListOnce = true;
               forceMinHelperOnce = true;
               if (p) ensureDockedLayout(p);
               document.querySelector('app-information-panel')?.scrollIntoView();
@@ -312,6 +313,22 @@
   }
 
   function ensureDockedLayout(panelEl) {
+    const preview = BI.getPreviewRoot();
+    const popup = preview?.closest('[role="dialog"]');
+    const viewer = popup?.querySelector('.document-viewer');
+    if (viewer) {
+      // Keep the helper inside the modal's stacking context and focus trap.
+      viewer.classList.add('ih-modal-viewer');
+      panelEl.classList.remove('ih-floating', 'ih-fixed-right');
+      panelEl.classList.add('ih-docked', 'ih-modal-helper');
+      panelEl.style.removeProperty('flex');
+      panelEl.style.removeProperty('max-width');
+      panelEl.style.display = hideHelper ? 'none' : '';
+      viewer.classList.toggle('ih-modal-helper-hidden', hideHelper);
+      if (panelEl.parentElement !== viewer) viewer.appendChild(panelEl);
+      return true;
+    }
+    panelEl.classList.remove('ih-modal-helper');
     const panes = getLayoutPanes();
 
     if (!panes) {
@@ -474,15 +491,13 @@
       if (hideHelper) wHelper = null;
       if (hideResults || !wantList) wList = null;
 
-      const pinListMin = Boolean(forceMinListOnce && wantList);
       const pinHelperMin = Boolean(forceMinHelperOnce && wantHelper);
-      const lockToMins = pinListMin || pinHelperMin;
+      const lockToMins = pinHelperMin;
 
       if (lockToMins) {
-        forceMinListOnce = false;
         forceMinHelperOnce = false;
 
-        let targetList = pinListMin ? MIN_LIST : (Number.isFinite(wList) ? wList : MIN_LIST);
+        let targetList = Number.isFinite(wList) ? wList : MIN_LIST;
         let targetHelper = pinHelperMin ? MIN_HELPER : (Number.isFinite(wHelper) ? wHelper : MIN_HELPER);
 
         if (!wantList) targetList = 0;
@@ -657,6 +672,7 @@
 
   function syncDockedTop(panelEl, detailsPane) {
     if (!panelEl) return;
+    if (panelEl.classList.contains('ih-modal-helper')) return;
     const details = detailsPane || getLayoutPanes()?.detailsPane;
     if (!details) return;
 

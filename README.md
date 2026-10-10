@@ -55,3 +55,4 @@ Issues and pull requests are welcome at https://github.com/rafjaf/Infocuria.
 - 0.1.3 : manifest.json split into two different files for Chrome and Firefox to avoid warning regarding incorrect Manifest V3 syntax
 - 0.1.4 : fixed Download button and reference to advocate general's opinion.
 - 0.1.5 : fixed some table of content incomplete in some judgements of the Grand Chamber
+- 0.1.6 : “Aller au document” now hides search results; added the helper panel to documents opened from the case-sheet eye button; fixed copy/download notification positioning and opinion citations using the official case name, correct case-number link, and judgment date when a decision has been rendered.

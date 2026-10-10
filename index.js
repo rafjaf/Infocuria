@@ -3,6 +3,7 @@
 
   const STATE = {
     lastPreviewSig: '',
+    lastPreviewRoot: null,
     lastDocData: null,
     scheduled: false,
     suppressUntil: 0,
@@ -76,13 +77,17 @@
   }
 
   function ensureToast() {
+    const host = getPreviewRoot()?.closest('[role="dialog"]') || document.body;
     let t = document.getElementById('ih-toast');
-    if (t) return t;
+    if (t) {
+      if (t.parentElement !== host) host.appendChild(t);
+      return t;
+    }
     t = document.createElement('div');
     t.id = 'ih-toast';
     t.className = 'ih-toast';
     t.setAttribute('aria-live', 'polite');
-    document.body.appendChild(t);
+    host.appendChild(t);
     return t;
   }
 
@@ -110,6 +115,7 @@
         const existing = document.getElementById('infocuria-helper');
         if (existing) BI.setPanelHidden(true);
         STATE.lastPreviewSig = '';
+        STATE.lastPreviewRoot = null;
         STATE.lastDocData = null;
         return;
       }
@@ -120,6 +126,7 @@
         const existing = document.getElementById('infocuria-helper');
         if (existing) BI.setPanelHidden(true);
         STATE.lastPreviewSig = '';
+        STATE.lastPreviewRoot = null;
         STATE.lastDocData = null;
         return;
       }
@@ -132,14 +139,15 @@
         BI.ensureDockedTopSync(panel, getPreviewRoot);
       }
 
-      const sig = computePreviewSig(previewRoot);
-      const sigChanged = sig && sig !== STATE.lastPreviewSig;
+      const sig = `${computePreviewSig(previewRoot)}|${docProbe.citationHtml}|${docProbe.pdfUrl}`;
+      const sigChanged = previewRoot !== STATE.lastPreviewRoot || sig !== STATE.lastPreviewSig;
+      STATE.lastDocData = docProbe;
 
       if (sigChanged) {
         STATE.lastPreviewSig = sig;
+        STATE.lastPreviewRoot = previewRoot;
 
         const doc = docProbe;
-        STATE.lastDocData = doc;
 
         BI.setCitationHtml(panel, doc?.citationHtml || '');
 
@@ -154,7 +162,7 @@
       BI.attachPanelHandlers(panel, {
         getDocData: () => STATE.lastDocData,
         getSelectionText,
-        getParagraphForSelection: () => getParagraphForSelection(previewRoot),
+        getParagraphForSelection: () => getParagraphForSelection(getPreviewRoot()),
         onToast: toast,
       });
     } catch (err) {
@@ -180,7 +188,9 @@
       subtree: true,
       childList: true,
       characterData: false,
-      attributes: false,
+      // Infocuria switches the text/document-sheet tabs using the hidden attribute.
+      attributes: true,
+      attributeFilter: ['hidden'],
     });
 
     window.addEventListener('popstate', () => scheduleUpdate('popstate'));

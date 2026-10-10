@@ -2,7 +2,10 @@
   const BI = globalThis.BetterInfocuria;
 
   function getDocumentPreviewRoot() {
-    return document.querySelector('#panel-document-preview');
+    // The case-sheet popup duplicates the ID of the hidden preview behind it.
+    const popup = Array.from(document.querySelectorAll('[role="dialog"]')).find((el) => BI.isVisible(el) && el.querySelector('#panel-document-preview'));
+    const scope = popup || document;
+    return Array.from(scope.querySelectorAll('#panel-document-preview')).find(BI.isVisible) || null;
   }
 
   // Alias used by the rest of the codebase.
@@ -46,7 +49,8 @@
 
   function extractRGFromPreview(texts) {
     const joined = texts.join('\n');
-    const m = joined.match(/[CFT][‑-]\d+\/\d+\s?[A-Z]*/);
+    // Only accept procedural suffixes, and never consume the next paragraph's party name.
+    const m = joined.match(/[CFT][‑-]\d+\/\d+(?:[ \t]+(?:PPU|RX(?:[‑-]II)?|P|R|DEP|AJ|INT|OP|RENV)\b)*/);
     if (!m) return null;
     return m[0].replace('‑', '-').trim();
   }
@@ -67,7 +71,9 @@
   }
 
   function extractECLIFromPage() {
-    const btn = Array.from(document.querySelectorAll('button'))
+    const root = getDocumentPreviewRoot();
+    const scope = root?.closest('[role="dialog"]') || root?.closest('#information-panel-container') || document;
+    const btn = Array.from(scope.querySelectorAll('button,h1,h2,h3,h4,h5'))
       .map((b) => BI.normalizeSpaces(b.textContent))
       .find((t) => /ECLI:EU:/i.test(t));
     if (btn) {
@@ -317,9 +323,32 @@
         return true;
       });
 
-    return candidates
+    const titleMetadata = candidates
       .map((t) => parseCaseMetadataText(t, rg))
       .find((meta) => meta && /^(arrêt|ordonnance)$/.test(meta.kind)) || null;
+    if (titleMetadata) return titleMetadata;
+
+    // Case-sheet eye popups do not expose complete judgment titles. The sheet
+    // behind the popup still lists each decision's type and date separately.
+    const caseHeadingPattern = new RegExp(`^${BI.escapeRegExp(rg.replaceAll('‑', '-'))}\\s*[-–]\\s*(.+)$`);
+    const sheets = Array.from(document.querySelectorAll('.case-information-content'));
+    for (const sheet of sheets) {
+      const heading = BI.normalizeSpaces(sheet.querySelector('.case-information-content-header-title h5')?.textContent).replaceAll('‑', '-');
+      const caseHeading = heading.match(caseHeadingPattern);
+      if (!caseHeading) continue;
+
+      const decisions = Array.from(sheet.querySelectorAll('.case-information-content-section-list-item.document'))
+        .map((row) => {
+          const kind = BI.normalizeSpaces(row.querySelector(':scope > span')?.textContent);
+          if (!/^(arrêt|ordonnance)$/i.test(kind)) return null;
+          const date = BI.normalizeSpaces(row.querySelector('.document-information > span')?.textContent);
+          return parseCaseMetadataText(`${kind}, ${date}, ${caseHeading[1]}, ${rg}`, rg);
+        })
+        .filter(Boolean);
+      const decision = decisions.find((meta) => meta.kind === 'arrêt') || decisions[0];
+      if (decision) return decision;
+    }
+    return null;
   }
 
   function extractOfficialCaseNameFromPage(rg) {
@@ -334,6 +363,16 @@
     const candidates = expandedButtons
       .map((b) => BI.normalizeSpaces(b.textContent).replaceAll('‑', '-'))
       .filter((t) => t && t.includes(rgNorm));
+
+    // Opinions have their own official case name in the selected result title.
+    const metadataTexts = [
+      ...candidates,
+      ...Array.from(document.querySelectorAll('.document-information-content-section-list-item')).map((el) => el.textContent),
+    ];
+    for (const text of metadataTexts) {
+      const meta = parseCaseMetadataText(text, rg);
+      if (meta?.name) return meta.name;
+    }
 
     for (const t of candidates) {
       const m = t.match(new RegExp(`${BI.escapeRegExp(rgNorm)}\\s*-\\s*(.+)$`));
