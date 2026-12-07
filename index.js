@@ -1,5 +1,7 @@
 (() => {
   const BI = globalThis.BetterInfocuria;
+  const STRIP_RESTORE_KEY = 'betterInfocuria.stripRestore';
+  let stripRestore = null;
 
   const STATE = {
     lastPreviewSig: '',
@@ -101,11 +103,66 @@
     }, 1200);
   }
 
+  function stripUrl(doc) {
+    if (!doc?.caseNumber) return;
+    const url = BI.buildCasePageUrl(doc.caseNumber);
+    if (url.href === window.location.href) return;
+
+    const preview = getPreviewRoot();
+    const documentId = preview?.closest('[role="dialog"]') ? null : (
+      document.querySelector('app-affair-result .document-active button[id$="-title-doc"]')?.id.replace(/-title-doc$/, '') ||
+      new URLSearchParams(window.location.search).get('logicDocId')
+    );
+    sessionStorage.setItem(STRIP_RESTORE_KEY, JSON.stringify({
+      url: url.href,
+      caseNumber: doc.caseNumber,
+      documentId,
+      ecli: doc.ecli,
+      focus: BI.isDocumentFocused(),
+    }));
+    window.location.assign(url.href);
+  }
+
+  function restoreStripSelection() {
+    if (!stripRestore) return;
+    if (stripRestore.url !== window.location.href) {
+      stripRestore = null;
+      return;
+    }
+    if (stripRestore.opened) return;
+
+    const { caseNumber, documentId, ecli } = stripRestore;
+    const caseCard = Array.from(document.querySelectorAll('app-affair-result .case-card')).find((card) => {
+      const heading = BI.normalizeSpaces(card.querySelector('h2')?.textContent).replaceAll('‑', '-');
+      return heading.split(/\s+[-–]\s+/)[0] === caseNumber;
+    });
+    const exact = documentId && document.getElementById(`${documentId}-title-doc`);
+    if (!exact && !stripRestore.expanded) {
+      const more = Array.from(caseCard?.querySelectorAll('button') || [])
+        .find((button) => /^Voir plus\b/i.test(BI.normalizeSpaces(button.textContent)));
+      if (more) {
+        stripRestore.expanded = true;
+        more.click();
+        scheduleUpdate('strip-expand');
+        return;
+      }
+    }
+
+    const match = exact || (ecli && Array.from(caseCard?.querySelectorAll('button[id$="-title-doc"]') || [])
+      .find((button) => button.textContent.match(/ECLI:EU:[A-Z]:\d{4}:\d+/)?.[0] === ecli));
+    if (!match) return;
+
+    stripRestore.opened = true;
+    if (!match.closest('.document-active')) match.click();
+  }
+
   function update() {
     STATE.scheduled = false;
 
     try {
       if (now() < STATE.suppressUntil) return;
+
+      restoreStripSelection();
 
       const previewRoot = getPreviewRoot();
       const hasPreview = Boolean(previewRoot) && (!BI.isVisible || BI.isVisible(previewRoot));
@@ -163,8 +220,15 @@
         getDocData: () => STATE.lastDocData,
         getSelectionText,
         getParagraphForSelection: () => getParagraphForSelection(getPreviewRoot()),
+        onStripUrl: stripUrl,
         onToast: toast,
       });
+
+      if (stripRestore?.opened && (!stripRestore.ecli || stripRestore.ecli === docProbe.ecli)) {
+        const { focus } = stripRestore;
+        stripRestore = null;
+        if (focus) BI.focusDocument();
+      }
     } catch (err) {
       // Don't let one exception permanently break updates.
       // eslint-disable-next-line no-console
@@ -307,6 +371,16 @@
   }
 
   function init() {
+    const restore = sessionStorage.getItem(STRIP_RESTORE_KEY);
+    if (restore) {
+      sessionStorage.removeItem(STRIP_RESTORE_KEY);
+      try {
+        stripRestore = JSON.parse(restore);
+        window.setTimeout(() => { stripRestore = null; }, 30000);
+      } catch {
+        // Ignore invalid temporary navigation state.
+      }
+    }
     initObserver();
     initCopyInterceptor();
     initUpdateBanner();

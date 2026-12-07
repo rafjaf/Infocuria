@@ -14,8 +14,9 @@ Firefox Add-ons : https://addons.mozilla.org/en-US/firefox/addon/better-infocuri
 
 - Adds a citation panel with ready-to-copy references, including the paragraph number from which the text was copied.
 - Builds a document table of contents for fast navigation within a judgment.
-- Highlights structure markers in the the text.
+- Highlights structure markers in blue.
 - Provides cleaner PDF downloads with friendly filenames.
+- **Strip URL**, next to **Download**, opens a stable case URL based on the case number and reopens the same judgment. If you used **Aller au document**, the judgment returns to the focused view.
 - Shows a quick info popup when you click the extension icon.
 - Displays a brief update banner after new versions are installed.
 
@@ -56,3 +57,4 @@ Issues and pull requests are welcome at https://github.com/rafjaf/Infocuria.
 - 0.1.4 : fixed Download button and reference to advocate general's opinion.
 - 0.1.5 : fixed some table of content incomplete in some judgements of the Grand Chamber
 - 0.1.6 : “Aller au document” now hides search results; added the helper panel to documents opened from the case-sheet eye button; fixed copy/download notification positioning and opinion citations using the official case name, correct case-number link, and judgment date when a decision has been rendered.
+- 0.1.7 — Added **Strip URL** for stable case links and switched all automatic highlights to blue.

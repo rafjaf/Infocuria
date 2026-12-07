@@ -3,6 +3,7 @@
 
   // Session-only layout state (no persistence).
   let hideResults = false;
+  let documentFocused = false;
   let hideHelper = false;
   let lastWList = null;
   let lastWDetails = null;
@@ -118,6 +119,30 @@
     );
   }
 
+  function focusDocument() {
+    const filterButton = findFilterToggleButton();
+    const label = (filterButton?.textContent || '').trim();
+    if (filterButton?.classList.contains('filter-tooltip-hide') || /masquer\s+les\s+filtres/i.test(label)) {
+      filterButton.click();
+    }
+
+    documentFocused = true;
+    hideResults = true;
+    forceMinHelperOnce = true;
+    // Let Infocuria resize its panes after the filter toggle before scrolling.
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        const panel = document.getElementById('infocuria-helper');
+        if (panel) ensureDockedLayout(panel);
+        window.requestAnimationFrame(() => {
+          forceMinHelperOnce = true;
+          if (panel) ensureDockedLayout(panel);
+          document.querySelector('app-information-panel')?.scrollIntoView();
+        });
+      });
+    });
+  }
+
   function ensureLayoutToggles(panes, panelEl) {
     const hostBtn = findFilterToggleButton();
     const returnBtn = findMobileReturnButton();
@@ -214,6 +239,7 @@
 
       btnResults.addEventListener('click', () => {
         hideResults = !hideResults;
+        if (!hideResults) documentFocused = false;
         const p = document.getElementById('infocuria-helper');
         if (p) ensureDockedLayout(p);
       });
@@ -224,36 +250,7 @@
         if (p) ensureDockedLayout(p);
       });
 
-      btnScroll.addEventListener('click', () => {
-        // Extra behavior:
-        // - hide filters (if currently visible)
-        // - hide results
-        // - scroll the information panel into view
-
-        try {
-          const t = (hostBtn?.textContent || '').trim();
-          const isHideFilters = hostBtn?.classList?.contains('filter-tooltip-hide') || /masquer\s+les\s+filtres/i.test(t);
-          if (hostBtn && isHideFilters) hostBtn.click();
-        } catch {
-          // ignore
-        }
-
-        // Let the SPA react to the filter toggle before resizing/scrolling.
-        // We run 2 layout passes because Infocuria can resize panes after the filter click.
-        hideResults = true;
-        forceMinHelperOnce = true;
-        window.requestAnimationFrame(() => {
-          window.requestAnimationFrame(() => {
-            const p = document.getElementById('infocuria-helper');
-            if (p) ensureDockedLayout(p);
-            window.requestAnimationFrame(() => {
-              forceMinHelperOnce = true;
-              if (p) ensureDockedLayout(p);
-              document.querySelector('app-information-panel')?.scrollIntoView();
-            });
-          });
-        });
-      });
+      btnScroll.addEventListener('click', focusDocument);
 
       wrap.appendChild(btnResults);
       wrap.appendChild(btnHelper);
@@ -822,6 +819,8 @@
   BI.getLayoutPanes = getLayoutPanes;
   BI.ensureSplitter = ensureSplitter;
   BI.ensureDockedLayout = ensureDockedLayout;
+  BI.focusDocument = focusDocument;
+  BI.isDocumentFocused = () => documentFocused;
   BI.setPanelHidden = setPanelHidden;
   BI.syncDockedTop = syncDockedTop;
   BI.ensureDockedTopSync = ensureDockedTopSync;

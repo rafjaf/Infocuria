@@ -54,6 +54,7 @@
           <div class="ih-row">
             <button class="ih-btn" data-action="copy">Copy</button>
             <button class="ih-btn" data-action="download">Download</button>
+            <button class="ih-btn" data-action="strip-url">Strip URL</button>
           </div>
           <div class="ih-row">
             <div class="ih-citation" data-role="citation"></div>
@@ -88,7 +89,7 @@
     if (panel.dataset.ihHandlersBound === '1') return;
     panel.dataset.ihHandlersBound = '1';
 
-    const { getDocData, getSelectionText, getParagraphForSelection, onToast } = opts;
+    const { getDocData, getSelectionText, getParagraphForSelection, onStripUrl, onToast } = opts;
 
     const toast = (msg) => {
       if (typeof onToast === 'function') onToast(msg);
@@ -100,6 +101,11 @@
 
       const action = btn.getAttribute('data-action');
       if (!action) return;
+
+      if (action === 'strip-url') {
+        onStripUrl(getDocData());
+        return;
+      }
 
       if (action === 'download') {
         const doc = getDocData();

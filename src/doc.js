@@ -94,6 +94,15 @@
     return 'FR';
   }
 
+  function buildCasePageUrl(caseNumber) {
+    const url = new URL('/tabs/affair', window.location.origin);
+    // Infocuria encodes the quoted case number before serializing the query string.
+    const term = encodeURIComponent(`"${caseNumber}"`).replaceAll('-', '%2D');
+    url.searchParams.set('lang', getPageLanguage());
+    url.searchParams.set('searchTerm', term);
+    return url;
+  }
+
   function parseCaseNumber(rg) {
     const clean = String(rg || '').replaceAll('‑', '-').trim();
     const m = clean.match(/^([CFT])-?(\d+)\/(\d{2,4})/i);
@@ -494,6 +503,7 @@
   BI.extractRGFromPreview = extractRGFromPreview;
   BI.extractDateFromPreview = extractDateFromPreview;
   BI.extractHeaderLine = extractHeaderLine;
+  BI.buildCasePageUrl = buildCasePageUrl;
   BI.extractECLIFromPage = extractECLIFromPage;
   BI.extractCelexPdfUrlFromPage = extractCelexPdfUrlFromPage;
   BI.buildCelexIdFromCaseNumber = buildCelexIdFromCaseNumber;

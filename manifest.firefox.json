@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Better Infocuria",
-  "version": "0.1.6",
-  "description": "Adds a citation panel, copy helper, and PDF download shortcut on Infocuria judgment pages.",
+  "version": "0.1.7",
+  "description": "Adds citation copying, PDF downloads, stable case URLs, and blue highlights to Infocuria judgments.",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",

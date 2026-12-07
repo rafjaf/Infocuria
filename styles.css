@@ -271,10 +271,7 @@ button[aria-label="Fermer"][aria-describedby="sheet-header-tooltip-close"] {
 }
 
 /* Highlighting inside the Infocuria document preview */
-#panel-document-preview p .ih-hl-yellow {
-  background: #fff3a6;
-}
-
+#panel-document-preview p .ih-hl-yellow,
 #panel-document-preview p .ih-hl-blue {
   background: #9fe6ff;
 }
