@@ -287,12 +287,6 @@
     return fallback ? { title: titleFromHeader, name: toNameCase(fallback.replace(/,$/, '')) } : null;
   }
 
-  function formatFrenchDate(day, month, year) {
-    const monthName = BI.MONTHS_FR[month - 1];
-    if (!day || !monthName || !year) return '';
-    return `${day} ${monthName} ${year}`;
-  }
-
   function parseCaseMetadataText(text, rg) {
     if (!rg) return null;
 
@@ -312,7 +306,7 @@
 
     return {
       kind,
-      dateInfo: { day, month, year, formatted: formatFrenchDate(day, month, year) },
+      dateInfo: { day, month, year, formatted: BI.formatFrenchDate(day, month, year) },
       name: BI.normalizeSpaces(m[5].replace(/,$/, '')),
       ecli: m[6] || '',
       text: clean,

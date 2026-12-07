@@ -24,16 +24,22 @@
     return normalizeSpaces(String(s || '').replace(/\(\s*(?:\*|\d+)\s*\)\s*$/, ''));
   }
 
+  function formatFrenchDate(day, month, year) {
+    const monthName = MONTHS_FR[month - 1];
+    if (!day || !monthName || !year) return '';
+    return `${day === 1 ? '1er' : day} ${monthName} ${year}`;
+  }
+
   function parseFrenchDateFromLine(line) {
     const clean = stripTrailingFootnote(line);
-    const m = clean.match(/(\d{1,2})\s+([\p{L}]+)\s+(\d{4})/u);
+    const m = clean.match(/^(?:(?:du|présentées? le)\s+)?(1(?:\s*(?:er|ᵉʳ))?|\d{1,2})\s+([\p{L}]+)\s+(\d{4})$/iu);
     if (!m) return null;
     const day = parseInt(m[1], 10);
     const monthName = m[2].toLowerCase();
     const year = parseInt(m[3], 10);
     const month = MONTHS_FR.indexOf(monthName) + 1;
     if (!day || !year || month <= 0) return null;
-    return { day, month, year, formatted: clean };
+    return { day, month, year, formatted: formatFrenchDate(day, month, year) };
   }
 
   function escapeHtml(s) {
@@ -96,6 +102,7 @@
   BI.MONTHS_FR = MONTHS_FR;
   BI.normalizeSpaces = normalizeSpaces;
   BI.stripTrailingFootnote = stripTrailingFootnote;
+  BI.formatFrenchDate = formatFrenchDate;
   BI.parseFrenchDateFromLine = parseFrenchDateFromLine;
   BI.escapeHtml = escapeHtml;
   BI.sanitizeFilename = sanitizeFilename;
